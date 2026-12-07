@@ -224,7 +224,23 @@ input[type=range]{accent-color:var(--acid);width:100%}
   .rd-layout{grid-template-columns:1fr}
   #rd-panel{position:static}
   #rd-panel.open{position:fixed;left:10px;right:10px;bottom:10px;top:auto;z-index:30}
-  #rd-panel.open .rd-pop{max-height:62vh}
+  #rd-panel.open .rd-pop{max-height:42vh;padding:14px;gap:10px}
+  #rd-panel.open .rd-word{font-size:30px}
+  #rd-panel.open .img-one{display:none}
+  /* mobil: kayan şerit kapalı, başlık aşağı kaydırınca gizlenir */
+  .ticker{display:none}
+  header{transition:transform .25s ease}
+  header.hide{transform:translateY(-100%)}
+  .head{padding:10px 0;gap:10px}
+  .stats{display:none}
+  .search{max-width:none}
+  nav.tabs{overflow-x:auto;scrollbar-width:none}
+  nav.tabs button{white-space:nowrap;padding:6px 12px}
+  main{padding-top:16px}
+  .reading{padding:18px 16px 20px;box-shadow:5px 5px 0 var(--violet)}
+  .rd-body{font-size:17px;line-height:1.7}
+  .rd-title{font-size:32px}
+  .rd-controls{gap:8px}
 }
 
 /* v4: görseller, sesli okuma, yakalanan ifadeler */
@@ -3270,6 +3286,23 @@ function cardSynHtml(p) {
 
 /* kuyruk boşken, öğrenme kartlarının süresi dolunca otomatik yenile */
 setInterval(() => { renderStats(); if (ui.tab === "study" && !ui.current) renderStudy(); }, 30e3);
+
+/* mobil: aşağı kaydırınca başlığı gizle, yukarı kaydırınca geri getir */
+(() => {
+  const hdr = document.querySelector("header"), mq = matchMedia("(max-width:820px)");
+  let lastY = scrollY, ticking = false;
+  addEventListener("scroll", () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      const y = scrollY, typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName);
+      if (!mq.matches || y < 60 || typing) hdr.classList.remove("hide");
+      else if (y > lastY + 6) hdr.classList.add("hide");
+      else if (y < lastY - 6) hdr.classList.remove("hide");
+      lastY = y; ticking = false;
+    });
+  }, { passive: true });
+  mq.addEventListener?.("change", () => hdr.classList.remove("hide"));
+})();
 
 renderTicker();
 renderAll();
