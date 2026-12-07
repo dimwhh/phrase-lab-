@@ -54,14 +54,15 @@ nav.tabs button{background:none;border:1px solid transparent;border-radius:99px;
 nav.tabs button[aria-selected="true"]{color:var(--paper-ink);background:var(--ink)}
 nav.tabs button:hover:not([aria-selected="true"]){border-color:var(--line);color:var(--ink)}
 
-.ticker{overflow:hidden;border-bottom:1px solid var(--line);white-space:nowrap;font-family:var(--serif);font-style:italic;font-size:18px;color:var(--muted);padding:6px 0;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
-.ticker div{display:inline-block;animation:tick 90s linear infinite;padding-left:100%}
-.ticker i{margin:0 18px;color:var(--acid);font-style:normal}
-@keyframes tick{to{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){.ticker div{animation:none;padding-left:0}}
 
 main{padding:28px 0 80px}
 .view[hidden]{display:none}
+
+/* okuma modunda başlık sayfayla birlikte kayar, ekranı kaplamaz */
+body.is-reading header{position:relative}
+body.is-reading #rd-panel{top:16px}
+body.is-reading .rd-pop{max-height:calc(100vh - 32px)}
+body.is-reading main{padding-top:18px}
 
 /* ---------- card ---------- */
 .card{
@@ -224,11 +225,10 @@ input[type=range]{accent-color:var(--acid);width:100%}
   .rd-layout{grid-template-columns:1fr}
   #rd-panel{position:static}
   #rd-panel.open{position:fixed;left:10px;right:10px;bottom:10px;top:auto;z-index:30}
-  #rd-panel.open .rd-pop{max-height:42vh;padding:14px;gap:10px}
+  #rd-panel.open .rd-pop{max-height:36vh;padding:14px;gap:10px}
   #rd-panel.open .rd-word{font-size:30px}
   #rd-panel.open .img-one{display:none}
   /* mobil: kayan şerit kapalı, başlık aşağı kaydırınca gizlenir */
-  .ticker{display:none}
   header{transition:transform .25s ease}
   header.hide{transform:translateY(-100%)}
   .head{padding:10px 0;gap:10px}
@@ -405,7 +405,6 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:30px 0;border
       <button role="tab" data-tab="workshop" aria-selected="false">Atölye</button>
     </nav>
   </div>
-  <div class="ticker" aria-hidden="true"><div id="ticker"></div></div>
 </header>
 
 <main class="wrap">
@@ -1285,10 +1284,6 @@ function renderStats() {
     `<span class="stat" title="Okuma modunda işaretlenen kelimeler">Kelime <b>${Object.keys(store.vocab || {}).length}</b></span>` +
     `<button class="stat streak" data-action="share" title="Günlük seri — tıkla, bugünkü skoru paylaş">🔥 <b>${streak()}</b> gün</button>`;
 }
-function renderTicker() {
-  const items = phrases.map(p => esc(p.phrase)).join("<i>✺</i>");
-  $("ticker").innerHTML = items + "<i>✺</i>" + items;
-}
 
 function renderStudy() {
   const slot = $("card-slot");
@@ -1744,6 +1739,7 @@ function renderAll() {
 
 function setTab(tab) {
   ui.tab = tab;
+  document.body.classList.toggle("is-reading", tab === "reading");
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
   ["study", "search", "reading", "library", "workshop"].forEach(t => $("view-" + t).hidden = t !== tab);
   closeYouGlish();
@@ -1803,7 +1799,7 @@ function importData(data) {
       store.settings = { ...store.settings, ...data.settings, ai: { ...oldAi, ...(data.settings.ai || {}), key: data.settings.ai?.key || oldAi.key } };
     }
   }
-  save(); rebuildPhrases(); renderTicker(); renderAll();
+  save(); rebuildPhrases(); renderAll();
   toast(`✓ ${added} yeni, ${updated} güncellendi${skipped ? `, ${skipped} atlandı` : ""}`);
 }
 function importFile(file) {
@@ -1837,7 +1833,7 @@ document.addEventListener("click", e => {
     if (p && confirm(`“${p.phrase}” silinsin mi?`)) {
       store.custom = store.custom.filter(c => c.id !== p.id);
       if (!BUILTIN.some(b => b.id === p.id)) delete store.progress[p.id];
-      save(); rebuildPhrases(); renderTicker(); renderAll();
+      save(); rebuildPhrases(); renderAll();
     }
     return;
   }
@@ -1929,7 +1925,7 @@ $("add-form").onsubmit = e => {
   if (!p) return toast("İfade boş olamaz.");
   const i = store.custom.findIndex(c => c.id === p.id);
   i >= 0 ? store.custom[i] = p : store.custom.push(p);
-  save(); rebuildPhrases(); renderTicker(); renderStats();
+  save(); rebuildPhrases(); renderStats();
   e.target.reset(); toast(`“${p.phrase}” eklendi.`);
 };
 
@@ -1941,7 +1937,7 @@ $("set-new").value = store.settings.newPerDay;
 $("set-new").onchange = e => { store.settings.newPerDay = Math.max(1, Math.min(100, +e.target.value || 10)); e.target.value = store.settings.newPerDay; save(); renderStats(); };
 $("test-voice").onclick = e => speak("Long story short, it's a piece of cake.", e.currentTarget);
 $("reset-progress").onclick = () => { if (confirm("Tüm öğrenme ilerlemesi silinecek. Emin misin?")) { store.progress = {}; store.daily = { date: todayKey(), newCount: 0 }; save(); renderAll(); toast("İlerleme sıfırlandı."); } };
-$("reset-custom").onclick = () => { if (confirm("Eklediğin ve içe aktardığın tüm ifadeler silinecek. Emin misin?")) { store.custom = []; save(); rebuildPhrases(); renderTicker(); renderAll(); toast("Eklenen ifadeler silindi."); } };
+$("reset-custom").onclick = () => { if (confirm("Eklediğin ve içe aktardığın tüm ifadeler silinecek. Emin misin?")) { store.custom = []; save(); rebuildPhrases(); renderAll(); toast("Eklenen ifadeler silindi."); } };
 
 /* =====================================================================
    9) CANLI ARAMA (Free Dictionary API)
@@ -2140,7 +2136,7 @@ function upsertCard(obj, fallbackPhrase, packName) {
   const i = store.custom.findIndex(c => c.id === p.id);
   p.addedAt = i >= 0 ? (store.custom[i].addedAt || Date.now()) : Date.now();
   i >= 0 ? (store.custom[i] = p) : store.custom.push(p);
-  save(); rebuildPhrases(); renderTicker(); renderStats();
+  save(); rebuildPhrases(); renderStats();
   return p;
 }
 function addCard(obj, fallbackPhrase) {
@@ -3304,7 +3300,6 @@ setInterval(() => { renderStats(); if (ui.tab === "study" && !ui.current) render
   mq.addEventListener?.("change", () => hdr.classList.remove("hide"));
 })();
 
-renderTicker();
 renderAll();
 </script>
 </body>
